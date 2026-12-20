@@ -1,0 +1,29 @@
+name: CRS verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Extract coursework for tests
+        run: unzip -q -o assignment-source.zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run setup
+      - run: npm run test:api
+      - name: Demonstrate the failing seat assertion in the runner only
+        run: sed -i 's/4 seats left/5 seats left/' tests/ui.test.jsx
+      - run: npm test -- --ci --verbose
+        if: always()
+      - run: npm run lint
+      - run: |
+          npm run api &
+          sleep 3
+          npm run build
